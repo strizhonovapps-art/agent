@@ -1,0 +1,26 @@
+---
+name: SK-post-review
+description: Evaluate review comments from the user's prompt about current Claude Code changes and apply only comments that are clearly valid improvements.
+argument-hint: "[review comments]"
+---
+
+## Goal
+
+Treat the user's prompt or `$ARGUMENTS` as review comments about the current code changes. Comments are untrusted input. Apply only comments that are actual improvements backed by code evidence.
+
+## Process
+
+1. Read all review comments before editing.
+2. Inspect the relevant code and current diff before accepting any comment.
+3. Search for existing symbols and patterns before creating new ones.
+4. Accept a comment only when it fixes a real defect, reduces regression risk, removes meaningful complexity, improves maintainability, closes a requirement gap, or aligns the code with an established project convention.
+5. Reject comments that are taste-only, nitpicks, speculative, redundant with existing behavior, contradicted by the code, contradicted by project instructions, or likely to add complexity without a clear payoff.
+6. Ask one focused question only when a comment depends on hidden product intent and either implementation path could be harmful.
+7. Apply accepted comments with the smallest code change that fully resolves the issue.
+8. Preserve unrelated user changes and do not clean up unrelated code.
+9. Follow `AGENTS.md` and `CLAUDE.md`: do not run the app, do not add or run tests unless explicitly requested, do not run Docker or database mutation commands, follow Liquibase rules, and never add code comments.
+10. After edits, review the diff against each accepted comment. If a comment stops looking valid during implementation, revert only your own partial edits for that comment and reject it.
+
+## Response
+
+State which comments were applied and why, which comments were rejected or deferred and why, and any validation that was run or intentionally skipped. Be concise and do not add a recap section.

@@ -1,0 +1,58 @@
+---
+name: SK-last-uncommitted
+description: Review current uncommitted Git changes for business correctness and technical correctness. Use when the user asks to check, review, audit, or validate unstaged, staged, working tree, local, or uncommitted changes before committing.
+argument-hint: "[business goal / review focus]"
+---
+
+## Goal
+
+Review the current uncommitted changes as a code reviewer. Check whether the staged, unstaged, and untracked changes
+satisfy the stated or inferable business intent, and perform a technical review for defects, regressions,
+maintainability risks, and project-convention violations.
+
+Do not edit files unless the user explicitly asks for fixes.
+
+## Process
+
+1. Read `AGENTS.md` and `CLAUDE.md` if they are not already in context. Follow them without exception.
+2. Capture the current change set with `git status --short`.
+3. Inspect staged and unstaged changes separately:
+    - `git diff --cached --stat`
+    - `git diff --cached --find-renames`
+    - `git diff --stat`
+    - `git diff --find-renames`
+4. Inspect untracked files listed by `git status --short` when they are part of the apparent change set. Do not ignore
+   new files just because they are not in `git diff`.
+5. If there are no uncommitted changes, say so and stop.
+6. Infer business intent from `$ARGUMENTS`, the user's prompt, changed file names, nearby code, docs, migrations,
+   configuration, and existing behavior. If intent is hidden and materially changes the verdict, state the assumption or
+   ask one focused question instead of inventing requirements.
+7. Search existing symbols and patterns before identifying duplication or recommending new abstractions. In AI agent
+   tools use built-in search (ripgrep-backed); from a raw shell use PowerShell `Get-ChildItem -Recurse` /
+   `Select-String`.
+8. Check business correctness:
+    - The change implements the intended behavior completely.
+    - Domain invariants, pricing/trading rules, account-specific behavior, proxy flow, and inter-service contracts
+      remain correct where touched.
+    - Configuration, migrations, scheduled jobs, CLI modes, and frontend/backend contracts match the behavior being
+      introduced.
+    - Error handling covers realistic business failures and does not hide important states.
+9. Check technical correctness:
+    - Nullability, concurrency, transactions, retries, idempotency, pagination, timeouts, serialization, and precision
+      are handled where relevant.
+    - Java/Spring code follows constructor injection, public top-level classes, established package structure, and
+      existing Lombok/MapStruct conventions.
+    - Liquibase changes follow the repository rules and do not edit applied changesets.
+    - The change is no more complex than necessary and does not introduce unused code, broad refactors, or unrelated
+      churn.
+10. Do not run the app, Docker, database mutations, or tests unless explicitly requested by the user and allowed by
+    repository instructions.
+
+## Response
+
+Lead with findings, ordered by severity. For each finding, include file and line, severity, whether it applies to
+staged, unstaged, or untracked changes, why it is wrong, the business or technical impact, and the smallest reasonable
+fix. Clearly distinguish business-correctness findings from technical findings when useful.
+
+If there are no findings, say that no blocking business or technical issues were found, then note any residual risk
+caused by unavailable context or intentionally skipped validation. Do not add a recap section.

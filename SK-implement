@@ -1,0 +1,40 @@
+---
+name: SK-implement
+description: Implement requirements end to end — convert them into an implementation brief, change the codebase, review the uncommitted result with SK-last-uncommitted, then apply the valid findings with SK-post-review. Leaves the result uncommitted. Use when the user asks to implement requirements and then review and post-review the result.
+argument-hint: "[requirements]"
+---
+
+## Goal
+
+Turn the requirements in `$ARGUMENTS` or the user's prompt into reviewed, uncommitted code changes. Follow `AGENTS.md`
+and `CLAUDE.md` without exception. Never commit, amend, push, stash, or reset.
+
+## Process
+
+1. **Requirements.** Treat `$ARGUMENTS` or the user's prompt as the raw requirements.
+    - Run `git status --short`. If the working tree is dirty, stop and report the dirty paths without editing:
+      `SK-last-uncommitted` reviews every uncommitted change, so pre-existing work would be mixed in.
+    - Read `AGENTS.md`, the relevant `*-INDEX.md` files and `.docs/*` (always `.docs/ARCHITECTURE.md` before a
+      structural change), and the code the requirements touch.
+2. **Brief.** Convert the requirements into an implementation prompt:
+    - Goal and business intent
+    - Scope: modules, classes, configuration, Liquibase changelogs, faze-app
+    - Acceptance criteria
+    - Constraints and out of scope
+
+   If an ambiguity would change the implementation, ask one focused question before editing.
+3. **Implement.** Make the smallest change that satisfies the brief. Search for existing symbols and patterns before
+   creating anything.
+    - Compile only what was touched: `mvn -q -o -pl <modules> -am compile -DskipTests` for Java, `npm run typecheck` in
+      `faze-app` for frontend changes. Fix failures.
+    - Do not run tests, the app, Docker, or database mutation commands.
+4. **Review.** Spawn a fresh `general-purpose` subagent and give it the brief inline. Instruct it to invoke the
+   `SK-last-uncommitted` skill with the brief as the business goal, return findings only, and edit nothing. If the Agent
+   tool is unavailable, invoke `SK-last-uncommitted` yourself through the Skill tool.
+5. **Post-review.** Invoke the `SK-post-review` skill through the Skill tool, passing the reviewer's findings verbatim as
+   its arguments. If code changed, rerun the compile check from step 3.
+
+## Response
+
+Return the brief, the changed files, each review finding marked applied or rejected with the reason, and the validation
+that was run or intentionally skipped. Do not add a recap section.
